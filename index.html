@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Braise — le jeu qui fait monter la température</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#170a0f">
+<meta name="description" content="Jeu de cartes façon Picolo, en mode couple ou groupe, avec 3 niveaux d'intensité.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Braise">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<style>
+  :root{
+    --bg: #170a0f;
+    --bg-deep: #0e060a;
+    --card: #2b1420;
+    --card-edge: #3c1c2c;
+    --hot: #ff3864;
+    --hot-dim: #b5264a;
+    --amber: #e8a853;
+    --text: #f5e9e0;
+    --muted: #b0868f;
+    --soft: #9fb8c9;
+    --coquin: #e8a853;
+    --torride: #ff3864;
+  }
+
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(ellipse at 20% -10%, rgba(255,56,100,0.12), transparent 60%),
+      radial-gradient(ellipse at 100% 110%, rgba(232,168,83,0.10), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    overflow-x:hidden;
+  }
+
+  .display{
+    font-family: 'Arial Black', 'Helvetica Neue', Arial, sans-serif;
+    text-transform:uppercase;
+    letter-spacing:0.12em;
+  }
+
+  .app{ width:100%; max-width:480px; }
+
+  /* ---------- HOME ---------- */
+  .home{ display:flex; flex-direction:column; gap:26px; animation: fadeIn .5s ease; }
+
+  .brand{ text-align:center; }
+  .brand .flame{ font-size:2.6rem; display:block; margin-bottom:6px; filter: drop-shadow(0 0 18px rgba(255,56,100,0.55)); }
+  .brand h1{ font-size:2.1rem; margin:0; letter-spacing:0.18em; color:var(--text); }
+  .brand p{ margin:6px 0 0; color:var(--muted); font-style:italic; font-size:0.95rem; letter-spacing:0.02em; }
+
+  .section-label{
+    font-family:'Arial Black', sans-serif; text-transform:uppercase; font-size:0.72rem;
+    letter-spacing:0.18em; color:var(--muted); margin: 0 0 10px 4px;
+  }
+
+  .choice-row{ display:flex; gap:12px; }
+  .choice{
+    flex:1; background:var(--card); border:1px solid var(--card-edge); border-radius:14px;
+    padding:16px 10px; text-align:center; cursor:pointer; transition: all .25s ease;
+    color:var(--muted); font-size:0.95rem;
+  }
+  .choice .icon{ font-size:1.5rem; display:block; margin-bottom:6px; }
+  .choice.active{ border-color:var(--hot); color:var(--text); box-shadow:0 0 0 1px var(--hot), 0 8px 24px rgba(255,56,100,0.18); background:linear-gradient(160deg, var(--card), #33141f); }
+  .choice:active{ transform: scale(0.97); }
+
+  .intensity-row{ display:flex; gap:10px; }
+  .intensity{
+    flex:1; border-radius:12px; padding:12px 6px; text-align:center; cursor:pointer;
+    border:1px solid var(--card-edge); background:var(--card); color:var(--muted); font-size:0.85rem;
+    transition: all .25s ease;
+  }
+  .intensity b{ display:block; font-family:'Arial Black',sans-serif; font-size:0.72rem; letter-spacing:0.1em; text-transform:uppercase; margin-bottom:3px;}
+  .intensity[data-level="soft"].active{ border-color:var(--soft); color:var(--text); box-shadow:0 0 0 1px var(--soft); }
+  .intensity[data-level="coquin"].active{ border-color:var(--coquin); color:var(--text); box-shadow:0 0 0 1px var(--coquin); }
+  .intensity[data-level="torride"].active{ border-color:var(--hot); color:var(--text); box-shadow:0 0 0 1px var(--hot); }
+
+  .players-box{ background:var(--card); border:1px solid var(--card-edge); border-radius:14px; padding:14px; }
+  .players-list{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; min-height:6px; }
+  .player-chip{
+    background:var(--bg-deep); border:1px solid var(--card-edge); border-radius:999px;
+    padding:6px 12px; font-size:0.85rem; display:flex; align-items:center; gap:8px;
+  }
+  .player-chip button{ background:none; border:none; color:var(--muted); cursor:pointer; font-size:0.9rem; padding:0; line-height:1;}
+  .player-add{ display:flex; gap:8px; }
+  .player-add input{
+    flex:1; background:var(--bg-deep); border:1px solid var(--card-edge); border-radius:10px;
+    padding:10px 12px; color:var(--text); font-family:inherit; font-size:0.95rem; outline:none;
+  }
+  .player-add input:focus{ border-color:var(--hot); }
+  .player-add button{
+    background:var(--hot); color:var(--bg-deep); border:none; border-radius:10px; padding:0 16px;
+    font-family:'Arial Black',sans-serif; cursor:pointer; font-size:1.1rem;
+  }
+  .hint{ color:var(--muted); font-size:0.82rem; margin-top:8px; }
+
+  .start-btn{
+    background: linear-gradient(120deg, var(--hot), var(--hot-dim));
+    border:none; border-radius:16px; padding:18px; color:#fff;
+    font-family:'Arial Black',sans-serif; letter-spacing:0.14em; text-transform:uppercase;
+    font-size:1rem; cursor:pointer; box-shadow: 0 10px 30px rgba(255,56,100,0.28);
+    transition: transform .15s ease;
+  }
+  .start-btn:active{ transform: scale(0.98); }
+  .start-btn:disabled{ opacity:0.4; filter:grayscale(0.6); cursor:not-allowed; }
+
+  /* ---------- GAME ---------- */
+  .game{ display:none; flex-direction:column; gap:18px; animation: fadeIn .4s ease; }
+  .game.visible{ display:flex; }
+  .home.hidden{ display:none; }
+
+  .game-top{ display:flex; justify-content:space-between; align-items:center; }
+  .back-btn{ background:none; border:1px solid var(--card-edge); color:var(--muted); border-radius:10px; padding:8px 14px; cursor:pointer; font-family:inherit; font-size:0.85rem; }
+  .mode-tag{ font-family:'Arial Black',sans-serif; font-size:0.7rem; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); }
+  .mode-tag span{ color:var(--text); }
+
+  .card-scene{ perspective: 1400px; }
+  .card3d{
+    position:relative; width:100%; aspect-ratio: 3/4; max-height:56vh; margin:0 auto;
+    transform-style:preserve-3d; transition: transform .55s cubic-bezier(.2,.8,.3,1);
+    cursor:pointer;
+  }
+  .card3d.flip{ transform: rotateY(180deg); }
+  .face{
+    position:absolute; inset:0; border-radius:22px; backface-visibility:hidden;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:30px;
+    border:1px solid var(--card-edge);
+  }
+  .face-front{
+    background:
+      repeating-linear-gradient(135deg, rgba(255,56,100,0.06) 0 2px, transparent 2px 22px),
+      linear-gradient(160deg, var(--card), var(--bg-deep));
+  }
+  .face-front .seal{ font-size:3rem; filter: drop-shadow(0 0 20px rgba(255,56,100,0.5)); }
+  .face-front .tap-hint{ margin-top:18px; color:var(--muted); font-size:0.85rem; letter-spacing:0.05em; }
+  .face-back{
+    background: linear-gradient(160deg, #33141f, var(--bg-deep));
+    transform: rotateY(180deg);
+    justify-content:space-between;
+  }
+  .face-back .level-badge{
+    align-self:flex-start; font-family:'Arial Black',sans-serif; font-size:0.68rem; letter-spacing:0.14em;
+    text-transform:uppercase; padding:6px 12px; border-radius:999px; border:1px solid currentColor;
+  }
+  .face-back .prompt{ font-size:1.35rem; line-height:1.45; color:var(--text); flex:1; display:flex; align-items:center; }
+  .face-back .deck-count{ align-self:flex-end; color:var(--muted); font-size:0.78rem; }
+
+  .next-btn{
+    background:none; border:1px solid var(--card-edge); border-radius:14px; padding:16px;
+    color:var(--text); font-family:'Arial Black',sans-serif; letter-spacing:0.12em; text-transform:uppercase;
+    font-size:0.9rem; cursor:pointer; transition: all .2s ease;
+  }
+  .next-btn:active{ transform:scale(0.98); background:var(--card); }
+
+  .intensity[data-timer].active{ border-color:var(--amber); color:var(--text); box-shadow:0 0 0 1px var(--amber); }
+
+  .timer-ring{
+    position:absolute; top:14px; right:14px; width:52px; height:52px;
+  }
+  .timer-ring svg{ width:100%; height:100%; transform: rotate(-90deg); }
+  .timer-ring circle{ fill:none; stroke-width:5; }
+  .timer-ring .track{ stroke: rgba(245,233,224,0.15); }
+  .timer-ring .fill{ stroke: var(--amber); stroke-linecap:round; transition: stroke-dashoffset 1s linear; }
+  .timer-ring .num{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-family:'Arial Black',sans-serif; font-size:0.9rem; color:var(--amber);
+  }
+  .timer-ring.done .fill{ stroke: var(--hot); }
+  .timer-ring.done .num{ color:var(--hot); }
+
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;} }
+
+  @media (prefers-reduced-motion: reduce){
+    .card3d{ transition:none; }
+    .home, .game{ animation:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- HOME SCREEN -->
+  <div class="home" id="home">
+    <div class="brand">
+      <span class="flame">🔥</span>
+      <h1 class="display">Braise</h1>
+      <p>le jeu qui fait monter la température</p>
+    </div>
+
+    <div>
+      <div class="section-label">Mode de jeu</div>
+      <div class="choice-row">
+        <div class="choice" data-mode="couple">
+          <span class="icon">💑</span>
+          Couple
+        </div>
+        <div class="choice" data-mode="groupe">
+          <span class="icon">🥂</span>
+          Groupe d'amis
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Niveau d'intensité</div>
+      <div class="intensity-row">
+        <div class="intensity" data-level="soft"><b>Tendre</b>ambiance douce</div>
+        <div class="intensity" data-level="coquin"><b>Coquin</b>ça chauffe</div>
+        <div class="intensity" data-level="torride"><b>Torride</b>plein feu</div>
+      </div>
+    </div>
+
+    <div id="playersSection" style="display:none;">
+      <div class="section-label">Joueurs</div>
+      <div class="players-box">
+        <div class="players-list" id="playersList"></div>
+        <div class="player-add">
+          <input type="text" id="playerInput" placeholder="Prénom du joueur…" maxlength="16">
+          <button id="addPlayerBtn">+</button>
+        </div>
+        <div class="hint" id="playersHint">Ajoute au moins 2 joueurs pour commencer.</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Carte blanche</div>
+      <div class="players-box">
+        <div class="players-list" id="customList"></div>
+        <div class="player-add">
+          <input type="text" id="customInput" placeholder="Écris ton propre gage ou question…" maxlength="140">
+          <button id="addCustomBtn">+</button>
+        </div>
+        <div class="hint">Tes cartes perso sont mélangées avec le deck du niveau sélectionné. Rien n'est envoyé nulle part, tout reste dans ton navigateur.</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Minuteur</div>
+      <div class="players-box" style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+        <div>
+          <div style="color:var(--text); font-size:0.95rem;">Chrono sur les gages</div>
+          <div class="hint" style="margin-top:2px;">Utile pour les gages physiques.</div>
+        </div>
+        <div class="intensity-row" style="max-width:220px;" id="timerChoice">
+          <div class="intensity" data-timer="0">Off</div>
+          <div class="intensity" data-timer="15">15s</div>
+          <div class="intensity" data-timer="30">30s</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="start-btn" id="startBtn" disabled>Lancer la partie</button>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div class="game" id="game">
+    <div class="game-top">
+      <button class="back-btn" id="backBtn">← Retour</button>
+      <div class="mode-tag" id="modeTag"></div>
+    </div>
+
+    <div class="card-scene">
+      <div class="card3d" id="card3d">
+        <div class="face face-front">
+          <span class="seal" id="seal">🔥</span>
+          <div class="tap-hint">touche la carte pour révéler</div>
+        </div>
+        <div class="face face-back">
+          <div class="level-badge" id="levelBadge">Coquin</div>
+          <div class="prompt" id="promptText">…</div>
+          <div class="deck-count" id="deckCount"></div>
+          <div class="timer-ring" id="timerRing" style="display:none;">
+            <svg viewBox="0 0 60 60">
+              <circle class="track" cx="30" cy="30" r="26"></circle>
+              <circle class="fill" id="timerFill" cx="30" cy="30" r="26"></circle>
+            </svg>
+            <div class="num" id="timerNum">0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="next-btn" id="nextBtn">Carte suivante →</button>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  // ---------- CONTENT ----------
+  const DATA = {
+    couple: {
+      soft: [
+        "Regarde ton/ta partenaire dans les yeux pendant 20 secondes, sans un mot.",
+        "Raconte le souvenir le plus romantique que vous partagez tous les deux.",
+        "Fais un compliment sincère sur une qualité que tu adores chez l'autre.",
+        "Prends la main de ton/ta partenaire et décris ce que tu ressens là, maintenant.",
+        "Chuchote une phrase douce à l'oreille de l'autre.",
+        "Cite trois détails qui t'ont fait craquer au tout début.",
+        "Offre un massage des mains d'une minute, en silence.",
+        "Décris le rendez-vous parfait que tu rêverais d'organiser pour vous deux.",
+        "Dis à l'autre ce que tu préfères dans sa façon de rire.",
+        "Racontez ensemble, chacun un mot à la fois, comment vous vous êtes rencontrés."
+      ],
+      coquin: [
+        "Dépose un baiser dans le cou de ton/ta partenaire.",
+        "Décris en une phrase ce que tu préfères chez le corps de l'autre.",
+        "Murmure à l'oreille ce dont tu as envie ce soir.",
+        "Masse les épaules de l'autre pendant une minute, lentement.",
+        "Retire un vêtement de ton choix — les chaussettes comptent double.",
+        "Décris ton fantasme préféré avec ton/ta partenaire, sans entrer dans les détails.",
+        "Embrasse l'autre comme si c'était votre tout premier baiser.",
+        "Improvisez un slow sensuel de 30 secondes, sans musique.",
+        "Décris la tenue dans laquelle tu préfères voir l'autre.",
+        "Chuchote le compliment le plus osé que tu oses formuler."
+      ],
+      torride: [
+        "Les yeux bandés : laisse ton/ta partenaire t'embrasser à trois endroits différents, devine lesquels.",
+        "Décris à voix basse ce que tu aimerais qu'il se passe une fois seuls.",
+        "Improvise un strip-tease de 20 secondes, musique ou pas.",
+        "Laisse ton/ta partenaire choisir où déposer le prochain baiser.",
+        "Chuchote ton fantasme le plus osé en 10 mots maximum.",
+        "Installe-toi comme tu aimerais commencer la suite de la soirée.",
+        "Chacun retire un vêtement en même temps, sans se quitter des yeux.",
+        "Décris, sans filtre, ce que tu ressens là tout de suite.",
+        "Trace du bout des doigts une ligne du poignet à l'épaule de l'autre.",
+        "Donne un ordre à ton/ta partenaire pour la suite de la soirée — il/elle doit obéir."
+      ]
+    },
+    groupe: {
+      soft: [
+        "La personne à ta gauche te fait un compliment sincère.",
+        "Raconte ton pire premier rendez-vous.",
+        "Désigne la personne du groupe avec qui tu prendrais un verre en tête-à-tête.",
+        "Si tu es célibataire, tout le monde boit sauf toi.",
+        "Fais un compliment à la personne assise en face de toi.",
+        "Décris ton crush de collège sans donner de prénom.",
+        "Raconte la pire drague que tu aies reçue.",
+        "Le groupe vote : qui a le rire le plus craquant ?"
+      ],
+      coquin: [
+        "Désigne la personne du groupe que tu trouves la plus charismatique.",
+        "Raconte ton premier baiser, avec les détails croustillants.",
+        "La personne à ta droite te fait un bisou sur la joue.",
+        "Décris ton type idéal sans donner de prénom.",
+        "Chuchote un secret un peu osé à ton voisin de gauche.",
+        "Tout le monde désigne en même temps qui il/elle trouve le/la plus sexy du groupe — les personnes qui matchent boivent.",
+        "Raconte l'anecdote la plus gênante d'une soirée arrosée.",
+        "Échange un accessoire (bague, montre, bracelet) avec ton voisin."
+      ],
+      torride: [
+        "Assieds-toi sur les genoux de la personne de ton choix pour le tour suivant.",
+        "La personne de ton choix te fait un massage d'épaules de 20 secondes.",
+        "Raconte ton fantasme le plus fou, sans donner de nom.",
+        "Échange un vêtement avec ton voisin de gauche.",
+        "Le groupe vote : qui aurait le plus de chances de finir la soirée en couple ?",
+        "Danse un slow avec la personne de ton choix pendant 15 secondes.",
+        "Murmure à l'oreille de ton voisin ce que tu penses vraiment de lui/elle.",
+        "Choisis quelqu'un pour un bras de fer — le perdant retire un vêtement."
+      ]
+    }
+  };
+
+  const LEVEL_LABEL = { soft:"Tendre", coquin:"Coquin", torride:"Torride" };
+  const LEVEL_SEAL  = { soft:"🕯️", coquin:"🥂", torride:"🔥" };
+
+  // ---------- STATE ----------
+  let mode = null;      // 'couple' | 'groupe'
+  let level = null;     // 'soft' | 'coquin' | 'torride'
+  let players = JSON.parse(localStorage.getItem('braise_players') || '[]');
+  let customCards = JSON.parse(localStorage.getItem('braise_custom') || '[]');
+  let timerSeconds = 0; // 0 = off
+  let deck = [];
+  let deckIndex = 0;
+  let revealed = false;
+  let timerInterval = null;
+
+  // ---------- HOME UI ----------
+  const choiceEls = document.querySelectorAll('.choice');
+  const intensityEls = document.querySelectorAll('.intensity');
+  const playersSection = document.getElementById('playersSection');
+  const playersList = document.getElementById('playersList');
+  const playerInput = document.getElementById('playerInput');
+  const addPlayerBtn = document.getElementById('addPlayerBtn');
+  const playersHint = document.getElementById('playersHint');
+  const startBtn = document.getElementById('startBtn');
+  const customList = document.getElementById('customList');
+  const customInput = document.getElementById('customInput');
+  const addCustomBtn = document.getElementById('addCustomBtn');
+  const timerChoiceEls = document.querySelectorAll('#timerChoice .intensity');
+
+  function renderCustom(){
+    customList.innerHTML = '';
+    customCards.forEach((c, i) => {
+      const chip = document.createElement('div');
+      chip.className = 'player-chip';
+      chip.innerHTML = `<span>${escapeHtml(c.length > 28 ? c.slice(0,28)+'…' : c)}</span>`;
+      const btn = document.createElement('button');
+      btn.textContent = '✕';
+      btn.addEventListener('click', () => { customCards.splice(i,1); persistCustom(); renderCustom(); });
+      chip.appendChild(btn);
+      customList.appendChild(chip);
+    });
+  }
+
+  function addCustom(){
+    const val = customInput.value.trim();
+    if (!val) return;
+    customCards.push(val);
+    customInput.value = '';
+    persistCustom();
+    renderCustom();
+  }
+  addCustomBtn.addEventListener('click', addCustom);
+  customInput.addEventListener('keydown', e => { if (e.key === 'Enter') addCustom(); });
+
+  function persistCustom(){ localStorage.setItem('braise_custom', JSON.stringify(customCards)); }
+
+  timerChoiceEls.forEach(el => el.addEventListener('click', () => {
+    timerChoiceEls.forEach(e => e.classList.remove('active'));
+    el.classList.add('active');
+    timerSeconds = parseInt(el.dataset.timer, 10);
+  }));
+
+  choiceEls.forEach(el => el.addEventListener('click', () => {
+    choiceEls.forEach(e => e.classList.remove('active'));
+    el.classList.add('active');
+    mode = el.dataset.mode;
+    playersSection.style.display = (mode === 'groupe') ? 'block' : 'none';
+    renderPlayers();
+    updateStartState();
+  }));
+
+  intensityEls.forEach(el => el.addEventListener('click', () => {
+    intensityEls.forEach(e => e.classList.remove('active'));
+    el.classList.add('active');
+    level = el.dataset.level;
+    updateStartState();
+  }));
+
+  function renderPlayers(){
+    playersList.innerHTML = '';
+    players.forEach((p, i) => {
+      const chip = document.createElement('div');
+      chip.className = 'player-chip';
+      chip.innerHTML = `<span>${escapeHtml(p)}</span>`;
+      const btn = document.createElement('button');
+      btn.textContent = '✕';
+      btn.addEventListener('click', () => { players.splice(i,1); persistPlayers(); renderPlayers(); updateStartState(); });
+      chip.appendChild(btn);
+      playersList.appendChild(chip);
+    });
+    playersHint.textContent = players.length < 2
+      ? "Ajoute au moins 2 joueurs pour commencer."
+      : players.length + " joueur(s) prêt(s).";
+  }
+
+  function addPlayer(){
+    const val = playerInput.value.trim();
+    if (!val) return;
+    if (players.length >= 12) return;
+    players.push(val);
+    playerInput.value = '';
+    persistPlayers();
+    renderPlayers();
+    updateStartState();
+  }
+  addPlayerBtn.addEventListener('click', addPlayer);
+  playerInput.addEventListener('keydown', e => { if (e.key === 'Enter') addPlayer(); });
+
+  function persistPlayers(){ localStorage.setItem('braise_players', JSON.stringify(players)); }
+
+  function escapeHtml(s){
+    return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function updateStartState(){
+    const modeOk = !!mode;
+    const levelOk = !!level;
+    const playersOk = (mode !== 'groupe') || players.length >= 2;
+    startBtn.disabled = !(modeOk && levelOk && playersOk);
+  }
+
+  // ---------- GAME ----------
+  const homeEl = document.getElementById('home');
+  const gameEl = document.getElementById('game');
+  const modeTag = document.getElementById('modeTag');
+  const card3d = document.getElementById('card3d');
+  const seal = document.getElementById('seal');
+  const levelBadge = document.getElementById('levelBadge');
+  const promptText = document.getElementById('promptText');
+  const deckCountEl = document.getElementById('deckCount');
+  const nextBtn = document.getElementById('nextBtn');
+  const backBtn = document.getElementById('backBtn');
+  const timerRing = document.getElementById('timerRing');
+  const timerFill = document.getElementById('timerFill');
+  const timerNum = document.getElementById('timerNum');
+  const RING_CIRC = 2 * Math.PI * 26;
+  timerFill.style.strokeDasharray = RING_CIRC;
+
+  const LEVEL_COLOR = { soft:'#9fb8c9', coquin:'#e8a853', torride:'#ff3864' };
+
+  function shuffle(arr){
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i+1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function buildDeck(){
+    const base = DATA[mode][level].slice();
+    // les cartes perso rejoignent le pool, quel que soit le niveau, pour ne pas les enfermer
+    const withCustom = base.concat(customCards);
+    deck = shuffle(withCustom);
+    deckIndex = 0;
+  }
+
+  function fillCard(text){
+    let t = text;
+    if (mode === 'couple') t = t.replace(/ton\/ta partenaire/g, 'ton/ta partenaire');
+    promptText.textContent = t;
+    levelBadge.textContent = LEVEL_LABEL[level];
+    levelBadge.style.color = LEVEL_COLOR[level];
+    seal.textContent = LEVEL_SEAL[level];
+    deckCountEl.textContent = (deckIndex+1) + ' / ' + deck.length;
+  }
+
+  startBtn.addEventListener('click', () => {
+    buildDeck();
+    revealed = false;
+    card3d.classList.remove('flip');
+    fillCard(deck[0]);
+    modeTag.innerHTML = (mode === 'couple' ? '💑 Couple' : '🥂 Groupe') + ' · <span>' + LEVEL_LABEL[level] + '</span>';
+    homeEl.classList.add('hidden');
+    gameEl.classList.add('visible');
+  });
+
+  backBtn.addEventListener('click', () => {
+    gameEl.classList.remove('visible');
+    homeEl.classList.remove('hidden');
+  });
+
+  function stopTimer(){
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = null;
+    timerRing.style.display = 'none';
+    timerRing.classList.remove('done');
+  }
+
+  function startTimer(){
+    if (!timerSeconds) { timerRing.style.display = 'none'; return; }
+    let remaining = timerSeconds;
+    timerRing.style.display = 'block';
+    timerRing.classList.remove('done');
+    timerFill.style.strokeDashoffset = 0;
+    timerNum.textContent = remaining;
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      remaining--;
+      const ratio = Math.max(remaining,0) / timerSeconds;
+      timerFill.style.strokeDashoffset = RING_CIRC * (1 - ratio);
+      timerNum.textContent = Math.max(remaining,0);
+      if (remaining <= 0){
+        clearInterval(timerInterval);
+        timerInterval = null;
+        timerRing.classList.add('done');
+      }
+    }, 1000);
+  }
+
+  card3d.addEventListener('click', () => {
+    revealed = !revealed;
+    card3d.classList.toggle('flip', revealed);
+    if (revealed) startTimer(); else stopTimer();
+  });
+
+  nextBtn.addEventListener('click', () => {
+    stopTimer();
+    deckIndex++;
+    if (deckIndex >= deck.length){
+      deck = shuffle(DATA[mode][level].concat(customCards));
+      deckIndex = 0;
+    }
+    revealed = false;
+    card3d.classList.remove('flip');
+    setTimeout(() => fillCard(deck[deckIndex]), 120);
+  });
+
+  // init
+  renderPlayers();
+  renderCustom();
+  timerChoiceEls[0].classList.add('active'); // "Off" par défaut
+  updateStartState();
+
+  // PWA: enregistrement du service worker
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+})();
+</script>
+
+</body>
+</html>
